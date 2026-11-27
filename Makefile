@@ -1,19 +1,22 @@
 # ==============================================================================
 # SCRIPT      : Makefile
-# RÉVISION    : Rev 2.8 (Global System Installation & UNIX Man Page Deployment)
+# RÉVISION    : Rev 2.9 (System Help File Deployment & Dynamic DOCDIR Binding)
 # PROJET      : RAP-EDIT (RAPTOR DEFENSE COMPANION)
-# INTÉGRATION : Prise en charge des variables standard POSIX (PREFIX, BINDIR, MANDIR, DESTDIR).
-#               Déploiement conjoint du binaire statique épuré (755) dans BINDIR et de la
-#               page de manuel UNIX doc/rap-edit.1 (644) dans MANDIR.
-#               Cible uninstall symétrique et mise à jour de la directive .PHONY.
+# INTÉGRATION : Déploiement conjoint du binaire statique (BINDIR), de la page de
+#               manuel UNIX doc/rap-edit.1 (MANDIR) et du guide interactif
+#               doc/rap_help.txt (DOCDIR). Injection de RAP_HELP_SYS_PATH à la
+#               compilation pour garantir la résolution quel que soit PREFIX.
 # ==============================================================================
 
 CC ?= gcc
-CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wpedantic -O2 -static -Iinclude
-
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 MANDIR ?= $(PREFIX)/share/man/man1
+DOCDIR ?= $(PREFIX)/share/doc/rap-edit
+
+CFLAGS = -std=c99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE \
+         -Wall -Wextra -Wpedantic -O2 -static -Iinclude \
+         -DRAP_HELP_SYS_PATH=\"$(DOCDIR)/rap_help.txt\"
 
 SRC = src/engine/rap_edit_core.c \
       src/engine/rap_edit_reg.c \
@@ -60,12 +63,17 @@ clean:
 install: $(TARGET)
 	@mkdir -p $(DESTDIR)$(BINDIR)
 	@mkdir -p $(DESTDIR)$(MANDIR)
+	@mkdir -p $(DESTDIR)$(DOCDIR)
 	install -m 755 $(TARGET) $(DESTDIR)$(BINDIR)/rap-edit
 	install -m 644 doc/rap-edit.1 $(DESTDIR)$(MANDIR)/rap-edit.1
+	install -m 644 doc/rap_help.txt $(DESTDIR)$(DOCDIR)/rap_help.txt
 	@echo "[✓] RAP-EDIT binaire installé dans $(DESTDIR)$(BINDIR)/rap-edit"
 	@echo "[✓] Page de manuel installée dans $(DESTDIR)$(MANDIR)/rap-edit.1"
+	@echo "[✓] Aide interactive installée dans $(DESTDIR)$(DOCDIR)/rap_help.txt"
 
 uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/rap-edit
 	rm -f $(DESTDIR)$(MANDIR)/rap-edit.1
-	@echo "[✓] RAP-EDIT et sa page de manuel ont été désinstallés."
+	rm -f $(DESTDIR)$(DOCDIR)/rap_help.txt
+	@rmdir --ignore-fail-on-non-empty $(DESTDIR)$(DOCDIR) 2>/dev/null || true
+	@echo "[✓] RAP-EDIT, sa page de manuel et son aide ont été désinstallés."
